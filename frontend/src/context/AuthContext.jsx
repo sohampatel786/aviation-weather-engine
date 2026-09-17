@@ -3,58 +3,78 @@ import { authApi } from '../api/authApi';
 
 const AuthContext = createContext(null);
 
+/**
+ * Authentication Context Provider
+ * Manages user session, JWT storage in localStorage, and login/register actions.
+ */
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [token, setToken] = useState(() => localStorage.getItem('aviation_jwt_token'));
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState(null);
 
-  // Restore session from localStorage on app start
+  // Restore session from localStorage on initial page load
   useEffect(() => {
     const storedToken = localStorage.getItem('aviation_jwt_token');
     if (storedToken) {
       authApi.getCurrentUser()
-        .then(setUser)
+        .then((userData) => {
+          setUser(userData);
+          setLoading(false);
+        })
         .catch(() => {
+          // Token is expired or invalid — clear it
           localStorage.removeItem('aviation_jwt_token');
           setToken(null);
+          setUser(null);
+          setLoading(false);
         });
+    } else {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
+  // Login with username and password
   const login = async (username, password) => {
     setAuthError(null);
     try {
-      const { token, id, username: un, role } = await authApi.login(username, password);
-      localStorage.setItem('aviation_jwt_token', token);
-      setToken(token);
-      setUser({ id, username: un, role });
+      const data = await authApi.login(username, password);
+      localStorage.setItem('aviation_jwt_token', data.token);
+      setToken(data.token);
+      setUser({ id: data.id, username: data.username, role: data.role });
       return { success: true };
     } catch (err) {
-      const msg = err.response?.data?.message || 'Invalid credentials';
-      setAuthError(msg);
-      return { success: false, error: msg };
+      const message = err.response?.data?.message || 'Invalid username or password';
+      setAuthError(message);
+      return { success: false, error: message };
     }
   };
 
+  // Register a new user
   const register = async (username, password, role = 'USER') => {
     setAuthError(null);
     try {
-      const { token, id, username: un, role: r } = await authApi.register(username, password, role);
-      localStorage.setItem('aviation_jwt_token', token);
-      setToken(token);
-      setUser({ id, username: un, role: r });
+      const data = await authApi.register(username, password, role);
+      localStorage.setItem('aviation_jwt_token', data.token);
+      setToken(data.token);
+      setUser({ id: data.id, username: data.username, role: data.role });
       return { success: true };
     } catch (err) {
-      const msg = err.response?.data?.message || 'Registration failed';
-      setAuthError(msg);
-      return { success: false, error: msg };
+      const message = err.response?.data?.message || 'Registration failed';
+      setAuthError(message);
+      return { success: false, error: message };
     }
   };
 
-  const quickDemoLogin = async (type) => login(type === 'admin' ? 'admin' : 'user', type === 'admin' ? 'admin123' : 'password123');
+  // Quick 1-click login for demonstration purposes
+  const quickDemoLogin = async (type) => {
+    if (type === 'admin') {
+      return login('admin', 'admin123');
+    }
+    return login('user', 'password123');
+  };
 
+  // Sign out and clear stored session
   const logout = () => {
     localStorage.removeItem('aviation_jwt_token');
     setToken(null);
@@ -64,9 +84,17 @@ export const AuthProvider = ({ children }) => {
 
   return (
     <AuthContext.Provider value={{
-      user, token, role: user?.role, isAdmin: user?.role === 'ADMIN',
-      isAuthenticated: !!user, loading, authError,
-      login, register, quickDemoLogin, logout,
+      user,
+      token,
+      role: user?.role,
+      isAdmin: user?.role === 'ADMIN',
+      isAuthenticated: !!user,
+      loading,
+      authError,
+      login,
+      register,
+      quickDemoLogin,
+      logout,
     }}>
       {children}
     </AuthContext.Provider>
@@ -75,6 +103,8 @@ export const AuthProvider = ({ children }) => {
 
 export const useAuth = () => {
   const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  if (!ctx) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
   return ctx;
 };

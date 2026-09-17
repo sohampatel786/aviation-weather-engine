@@ -1,15 +1,27 @@
 package com.weatherrisk.dto;
 
 import lombok.*;
+
 import java.util.List;
 
-@Data
+/**
+ * Response containing evaluations for every leg of a flight route, plus an overall risk assessment.
+ */
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class RouteRiskResponseDTO {
+
     private String aircraftName;
+
+    // Per-airport evaluations
     private List<RiskEvaluationResponseDTO> legEvaluations;
-    private String overallRiskLevel; // "SAFE", "CAUTION", "DANGEROUS"
+
+    // SAFE, CAUTION, or DANGEROUS across the whole route
+    private String overallRiskLevel;
+
+    // Plain-English summary of the route conditions
     private String routeSummary;
 }

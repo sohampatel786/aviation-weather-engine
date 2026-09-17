@@ -11,6 +11,11 @@ import { Plane, Search, RefreshCw, AlertTriangle, ShieldCheck, ShieldAlert, Navi
 
 const QUICK_AIRPORTS = ['VIDP', 'VABB', 'VOBL', 'KATL', 'KJFK', 'KORD', 'KDEN'];
 
+/**
+ * Main Weather HUD component.
+ * Allows selecting an airport + aircraft profile, fetching live NOAA METAR,
+ * and displaying crosswind vector analysis, runway sufficiency, and physics metrics.
+ */
 export const SingleAirportRisk = () => {
   const { showToast } = useToast();
   const [airports, setAirports] = useState([]);
@@ -20,19 +25,23 @@ export const SingleAirportRisk = () => {
   const [selectedAircraftId, setSelectedAircraftId] = useState('');
   const [evaluationResult, setEvaluationResult] = useState(null);
   const [loading, setLoading] = useState(false);
-  const [initialLoading, setInitialLoading] = useState(true);
   const [isBriefingOpen, setIsBriefingOpen] = useState(false);
 
-  // Load airports and aircraft profiles on mount
+  // Load airports and aircraft profiles on mount, then auto-evaluate VIDP
   useEffect(() => {
     Promise.all([airportApi.getAll(), aircraftApi.getAll()])
       .then(([airportsData, aircraftData]) => {
         setAirports(airportsData);
         setAircraftList(aircraftData);
-        if (aircraftData.length > 0) setSelectedAircraftId(aircraftData[0].id);
+
+        if (aircraftData.length > 0) {
+          const defaultAircraftId = aircraftData[0].id;
+          setSelectedAircraftId(defaultAircraftId);
+          // Auto-evaluate default airport (VIDP) on initial load
+          handleEvaluate('VIDP', defaultAircraftId);
+        }
       })
-      .catch(() => showToast('Failed to load initial airport database', 'error'))
-      .finally(() => setInitialLoading(false));
+      .catch(() => showToast('Failed to load initial airport database', 'error'));
   }, []);
 
   // Perform risk evaluation
@@ -56,16 +65,10 @@ export const SingleAirportRisk = () => {
     }
   };
 
-  useEffect(() => {
-    if (!initialLoading && aircraftList.length > 0 && selectedIcao) {
-      handleEvaluate(selectedIcao, aircraftList[0].id);
-    }
-  }, [initialLoading]);
-
   const currentAircraft = aircraftList.find((a) => a.id === Number(selectedAircraftId)) || aircraftList[0];
   const currentAirport = airports.find((a) => a.icaoCode === (customIcao.trim() || selectedIcao).toUpperCase());
 
-  // Determine overall status
+  // Determine overall status banner style and message
   const getOverallStatus = () => {
     if (!evaluationResult) return null;
     const { crosswindStatus: cw, runwaySufficiencyStatus: rwy } = evaluationResult;
@@ -78,7 +81,7 @@ export const SingleAirportRisk = () => {
         theme: 'bg-rose-950/80 border-rose-500 text-rose-300',
         badge: 'bg-rose-500/20 text-rose-400 border-rose-500/40',
         icon: <ShieldAlert className="w-6 h-6 text-rose-400" />,
-        desc: 'Flight operations unsafe due to excessive crosswind or short runway length.',
+        desc: 'Flight operations unsafe due to excessive crosswind or insufficient runway length.',
       };
     }
     if (isCaution) {
@@ -129,7 +132,7 @@ export const SingleAirportRisk = () => {
             <button
               onClick={() => handleEvaluate()}
               disabled={loading}
-              className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-sm rounded-xl shadow-lg flex items-center gap-2 disabled:opacity-50"
+              className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-sm rounded-xl shadow-lg flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
               {loading ? 'Evaluating...' : 'Evaluate Live Risk'}
@@ -151,7 +154,7 @@ export const SingleAirportRisk = () => {
                     setCustomIcao('');
                     handleEvaluate(icao);
                   }}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all ${
+                  className={`px-3 py-1.5 rounded-lg text-xs font-mono font-bold transition-all cursor-pointer ${
                     selectedIcao === icao && !customIcao
                       ? 'bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/20'
                       : 'bg-slate-900 border border-slate-800 text-slate-300 hover:border-slate-700'
@@ -186,7 +189,7 @@ export const SingleAirportRisk = () => {
                 setSelectedAircraftId(e.target.value);
                 handleEvaluate(null, e.target.value);
               }}
-              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 font-medium focus:outline-none focus:border-cyan-500"
+              className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-slate-100 font-medium focus:outline-none focus:border-cyan-500 cursor-pointer"
             >
               {aircraftList.map((ac) => (
                 <option key={ac.id} value={ac.id}>

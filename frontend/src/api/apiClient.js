@@ -1,30 +1,33 @@
 import axios from 'axios';
 
-// Base API client configuration
+// Base Axios instance configured with API prefix and 15s timeout
 const apiClient = axios.create({
   baseURL: '/api',
   headers: { 'Content-Type': 'application/json' },
   timeout: 15000,
 });
 
-// Attach JWT token to every outgoing request if available
+// Request interceptor: Attach JWT Bearer token to every outgoing request if present
 apiClient.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('aviation_jwt_token');
-    if (token) config.headers.Authorization = `Bearer ${token}`;
+    if (token) {
+      config.headers.Authorization = `Bearer ${token}`;
+    }
     return config;
   },
   (error) => Promise.reject(error)
 );
 
-// Graceful response handling
+// Response interceptor: Handle 401s by cleaning up expired tokens
 apiClient.interceptors.response.use(
-  (res) => res,
-  (err) => {
-    if (err.response?.status === 401) {
-      console.warn('Session expired or unauthorized request.');
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401) {
+      // Clear expired or invalid token from storage
+      localStorage.removeItem('aviation_jwt_token');
     }
-    return Promise.reject(err);
+    return Promise.reject(error);
   }
 );
 

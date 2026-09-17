@@ -1,15 +1,24 @@
 package com.weatherrisk.dto;
 
 import lombok.*;
+
 import java.time.LocalDateTime;
 
-@Data
+/**
+ * Standard error response structure for API error handling.
+ */
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class ErrorResponseDTO {
-    private String status;
+
+    private int status;
+    private String error;
     private String message;
-    private LocalDateTime timestamp;
     private String path;
+
+    @Builder.Default
+    private LocalDateTime timestamp = LocalDateTime.now();
 }

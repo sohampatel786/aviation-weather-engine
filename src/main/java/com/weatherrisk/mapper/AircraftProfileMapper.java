@@ -5,13 +5,14 @@ import com.weatherrisk.entity.AircraftProfile;
 import org.springframework.stereotype.Component;
 
 /**
- * Mapper component for converting between AircraftProfile entity and AircraftProfileDTO.
+ * Converts between AircraftProfile entity (database) and AircraftProfileDTO (API).
  */
 @Component
 public class AircraftProfileMapper {
 
     public AircraftProfileDTO toDTO(AircraftProfile entity) {
         if (entity == null) return null;
+
         return AircraftProfileDTO.builder()
                 .id(entity.getId())
                 .name(entity.getName())
@@ -23,6 +24,7 @@ public class AircraftProfileMapper {
 
     public AircraftProfile toEntity(AircraftProfileDTO dto) {
         if (dto == null) return null;
+
         return AircraftProfile.builder()
                 .id(dto.getId())
                 .name(dto.getName())

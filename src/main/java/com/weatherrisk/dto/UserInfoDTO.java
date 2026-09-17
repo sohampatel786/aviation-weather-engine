@@ -1,15 +1,18 @@
 package com.weatherrisk.dto;
 
-import com.weatherrisk.entity.enums.Role;
 import lombok.*;
 
-@Data
-@Builder
+/**
+ * User profile information returned by the /api/auth/me endpoint.
+ */
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class UserInfoDTO {
 
     private Long id;
     private String username;
-    private Role role;
+    private String role;
 }

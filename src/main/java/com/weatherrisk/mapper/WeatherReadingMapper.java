@@ -5,16 +5,18 @@ import com.weatherrisk.entity.WeatherReading;
 import org.springframework.stereotype.Component;
 
 /**
- * Mapper component for converting WeatherReading entity to WeatherReadingDTO.
+ * Converts between WeatherReading entity (database) and WeatherReadingDTO (API).
  */
 @Component
 public class WeatherReadingMapper {
 
     public WeatherReadingDTO toDTO(WeatherReading entity) {
         if (entity == null) return null;
+
         return WeatherReadingDTO.builder()
                 .id(entity.getId())
-                .airportIcaoCode(entity.getAirport() != null ? entity.getAirport().getIcaoCode() : null)
+                .icaoCode(entity.getAirport() != null ? entity.getAirport().getIcaoCode() : null)
+                .airportName(entity.getAirport() != null ? entity.getAirport().getName() : null)
                 .timestamp(entity.getTimestamp())
                 .rawMetar(entity.getRawMetar())
                 .windDirection(entity.getWindDirection())

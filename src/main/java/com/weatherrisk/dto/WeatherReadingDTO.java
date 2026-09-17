@@ -1,15 +1,22 @@
 package com.weatherrisk.dto;
 
 import lombok.*;
+
 import java.time.LocalDateTime;
 
-@Data
+/**
+ * Data transfer object for weather observations returned by the API.
+ */
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class WeatherReadingDTO {
+
     private Long id;
-    private String airportIcaoCode;
+    private String icaoCode;
+    private String airportName;
     private LocalDateTime timestamp;
     private String rawMetar;
     private String windDirection;

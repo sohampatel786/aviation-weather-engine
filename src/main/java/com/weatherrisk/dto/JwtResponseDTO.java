@@ -1,18 +1,20 @@
 package com.weatherrisk.dto;
 
-import com.weatherrisk.entity.enums.Role;
 import lombok.*;
 
-@Data
-@Builder
+/**
+ * Response returned upon successful login or registration, containing the JWT token.
+ */
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
 public class JwtResponseDTO {
 
     private String token;
-    @Builder.Default
     private String type = "Bearer";
     private Long id;
     private String username;
-    private Role role;
+    private String role;
 }

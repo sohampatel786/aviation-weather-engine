@@ -5,14 +5,14 @@ import com.weatherrisk.entity.Airport;
 import org.springframework.stereotype.Component;
 
 /**
- * Mapper component for converting between Airport entity and AirportDTO.
- * Decouples API contract from persistence schema.
+ * Converts between Airport entity (database) and AirportDTO (API).
  */
 @Component
 public class AirportMapper {
 
     public AirportDTO toDTO(Airport entity) {
         if (entity == null) return null;
+
         return AirportDTO.builder()
                 .id(entity.getId())
                 .icaoCode(entity.getIcaoCode())
@@ -25,6 +25,7 @@ public class AirportMapper {
 
     public Airport toEntity(AirportDTO dto) {
         if (dto == null) return null;
+
         return Airport.builder()
                 .id(dto.getId())
                 .icaoCode(dto.getIcaoCode())

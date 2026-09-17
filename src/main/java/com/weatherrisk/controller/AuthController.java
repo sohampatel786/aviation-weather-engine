@@ -9,12 +9,12 @@ import com.weatherrisk.entity.enums.Role;
 import com.weatherrisk.repository.UserRepository;
 import com.weatherrisk.security.JwtUtils;
 import com.weatherrisk.security.UserDetailsImpl;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -22,12 +22,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 /**
- * REST Controller for User Authentication and Registration.
- *
- * Endpoints:
- * - POST /api/auth/login: Authenticates credentials, returns signed JWT token
- * - POST /api/auth/register: Registers new user with USER role (BCrypt hashed password)
- * - GET /api/auth/me: Returns current authenticated user's profile
+ * Handles authentication endpoints: login, register, and fetching current user info.
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -40,101 +35,81 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final JwtUtils jwtUtils;
 
-    /**
-     * Authenticates user credentials and returns a signed JWT token.
-     */
+    // POST /api/auth/login
     @PostMapping("/login")
-    public ResponseEntity<JwtResponseDTO> authenticateUser(@RequestBody LoginRequestDTO loginRequest) {
-        if (loginRequest == null || loginRequest.getUsername() == null || loginRequest.getPassword() == null) {
-            throw new IllegalArgumentException("Username and password must be provided");
-        }
+    public ResponseEntity<JwtResponseDTO> login(@Valid @RequestBody LoginRequestDTO request) {
+        Authentication authentication = authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
+        );
 
-        try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            loginRequest.getUsername().trim(),
-                            loginRequest.getPassword()
-                    )
-            );
+        SecurityContextHolder.getContext().setAuthentication(authentication);
+        UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
+        String jwt = jwtUtils.generateToken(userDetails);
 
-            SecurityContextHolder.getContext().setAuthentication(authentication);
-            String jwt = jwtUtils.generateJwtToken(authentication);
+        String role = userDetails.getAuthorities().stream()
+                .findFirst()
+                .map(a -> a.getAuthority().replace("ROLE_", ""))
+                .orElse("USER");
 
-            UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
-            String roleStr = userDetails.getAuthorities().stream()
-                    .findFirst()
-                    .map(Object::toString)
-                    .orElse("ROLE_USER")
-                    .replace("ROLE_", "");
+        log.info("User {} successfully authenticated with role: {}", request.getUsername(), role);
 
-            log.info("User {} successfully authenticated with role {}", userDetails.getUsername(), roleStr);
-
-            return ResponseEntity.ok(JwtResponseDTO.builder()
-                    .token(jwt)
-                    .type("Bearer")
-                    .id(userDetails.getId())
-                    .username(userDetails.getUsername())
-                    .role(Role.valueOf(roleStr))
-                    .build());
-
-        } catch (BadCredentialsException ex) {
-            log.warn("Failed login attempt for username: {}", loginRequest.getUsername());
-            throw new BadCredentialsException("Invalid username or password");
-        }
+        return ResponseEntity.ok(JwtResponseDTO.builder()
+                .token(jwt)
+                .type("Bearer")
+                .id(userDetails.getId())
+                .username(userDetails.getUsername())
+                .role(role)
+                .build());
     }
 
-    /**
-     * Registers a new standard user account (Role.USER).
-     */
+    // POST /api/auth/register
     @PostMapping("/register")
-    public ResponseEntity<String> registerUser(@RequestBody RegisterRequestDTO signUpRequest) {
-        if (signUpRequest == null || signUpRequest.getUsername() == null || signUpRequest.getPassword() == null) {
-            throw new IllegalArgumentException("Username and password are required");
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequestDTO request) {
+        if (userRepository.existsByUsername(request.getUsername())) {
+            return ResponseEntity.badRequest().body("Username is already taken");
         }
 
-        String username = signUpRequest.getUsername().trim();
-
-        if (userRepository.existsByUsername(username)) {
-            throw new IllegalArgumentException("Username '" + username + "' is already taken");
-        }
-
-        if (signUpRequest.getConfirmPassword() != null &&
-                !signUpRequest.getPassword().equals(signUpRequest.getConfirmPassword())) {
-            throw new IllegalArgumentException("Passwords do not match");
-        }
+        Role role = request.getRole() != null ? request.getRole() : Role.USER;
 
         User user = User.builder()
-                .username(username)
-                .passwordHash(passwordEncoder.encode(signUpRequest.getPassword()))
-                .role(Role.USER)
+                .username(request.getUsername())
+                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .role(role)
                 .build();
 
         userRepository.save(user);
-        log.info("Successfully registered new user: {}", username);
 
-        return ResponseEntity.status(HttpStatus.CREATED).body("User registered successfully!");
+        // Auto-login after registration
+        String jwt = jwtUtils.generateTokenFromUsername(user.getUsername());
+
+        log.info("Registered new user {} with role: {}", user.getUsername(), role);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(JwtResponseDTO.builder()
+                .token(jwt)
+                .type("Bearer")
+                .id(user.getId())
+                .username(user.getUsername())
+                .role(role.name())
+                .build());
     }
 
-    /**
-     * Returns profile information for the currently authenticated user.
-     */
+    // GET /api/auth/me (requires valid Bearer token)
     @GetMapping("/me")
     public ResponseEntity<UserInfoDTO> getCurrentUser(Authentication authentication) {
-        if (authentication == null || !(authentication.getPrincipal() instanceof UserDetailsImpl)) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).build();
         }
 
         UserDetailsImpl userDetails = (UserDetailsImpl) authentication.getPrincipal();
-        String roleStr = userDetails.getAuthorities().stream()
+        String role = userDetails.getAuthorities().stream()
                 .findFirst()
-                .map(Object::toString)
-                .orElse("ROLE_USER")
-                .replace("ROLE_", "");
+                .map(a -> a.getAuthority().replace("ROLE_", ""))
+                .orElse("USER");
 
         return ResponseEntity.ok(UserInfoDTO.builder()
                 .id(userDetails.getId())
                 .username(userDetails.getUsername())
-                .role(Role.valueOf(roleStr))
+                .role(role)
                 .build());
     }
 }

@@ -23,21 +23,11 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 /**
- * Complete Phase 4 Spring Security Configuration with JWT & Role-Based Access Control (RBAC).
- *
- * =========================================================================
- * SYLLABUS TOPICS COVERED:
- * =========================================================================
- * 1. SecurityFilterChain Bean: Defines the security filter chain architecture.
- * 2. PasswordEncoder (BCrypt): Industry-standard salted cryptographic hashing.
- * 3. DaoAuthenticationProvider: Integrates UserDetailsService + PasswordEncoder.
- * 4. AuthenticationManager: Programmatic authentication for login endpoint.
- * 5. Stateless Session Management: SessionCreationPolicy.STATELESS (no HttpSession).
- * 6. JWT OncePerRequestFilter: Positioned before UsernamePasswordAuthenticationFilter.
- * 7. Exception Handling: Custom 401 (AuthEntryPointJwt) & 403 (CustomAccessDeniedHandler).
- * 8. Method-Level Security: @EnableMethodSecurity(prePostEnabled = true) enables
- *    @PreAuthorize("hasRole('ADMIN')") on controller methods.
- * =========================================================================
+ * Spring Security configuration:
+ * - Stateless sessions (JWT tokens, no HttpSession)
+ * - Public endpoints for viewing weather and evaluating risk
+ * - Admin-only endpoints for modifying airports and aircraft fleet
+ * - JWT authentication filter placed before standard username/password filter
  */
 @Configuration
 @EnableWebSecurity
@@ -50,19 +40,13 @@ public class SecurityConfig {
     private final CustomAccessDeniedHandler accessDeniedHandler;
     private final AuthTokenFilter authTokenFilter;
 
-    /**
-     * BCrypt password encoder bean using 10 rounds of hashing.
-     * Produces 60-character bcrypt hash strings.
-     */
+    // BCrypt password encoder for secure password hashing
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    /**
-     * DaoAuthenticationProvider connects UserDetailsService with BCryptPasswordEncoder.
-     * Used by AuthenticationManager during the authentication process.
-     */
+    // Connects Spring Security to our UserDetailsService and PasswordEncoder
     @Bean
     public DaoAuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
@@ -71,48 +55,44 @@ public class SecurityConfig {
         return authProvider;
     }
 
-    /**
-     * AuthenticationManager bean exposed for injection into AuthController / AuthService.
-     */
+    // Expose AuthenticationManager bean for use in AuthController
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
     }
 
-    /**
-     * Defines the complete Spring Security Filter Chain for the application.
-     */
+    // Main Security Filter Chain configuration
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            // 1. Enable CORS & Disable CSRF protection for stateless REST APIs
+            // Enable CORS, disable CSRF (not needed for stateless REST APIs with JWT)
             .cors(Customizer.withDefaults())
             .csrf(AbstractHttpConfigurer::disable)
 
-            // 2. Custom JSON Exception Handlers for 401 and 403
+            // Custom error handlers for 401 (unauthorized) and 403 (forbidden)
             .exceptionHandling(exceptions -> exceptions
                 .authenticationEntryPoint(authEntryPointJwt)
                 .accessDeniedHandler(accessDeniedHandler)
             )
 
-            // 3. Stateless session management — server never creates an HttpSession
+            // Stateless session management — server never creates an HTTP session
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
 
-            // 4. URL-level authorization rules (complemented by @PreAuthorize on methods)
+            // Endpoint authorization rules
             .authorizeHttpRequests(auth -> auth
-                // Public authentication endpoints (login, register)
+                // Public authentication endpoints
                 .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
 
-                // Public weather viewing and risk evaluation endpoints
+                // Public weather & risk calculation endpoints
                 .requestMatchers(HttpMethod.GET, "/api/airports/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/aircraft/**").permitAll()
                 .requestMatchers("/api/risk/**").permitAll()
                 .requestMatchers("/api/route/**").permitAll()
 
-                // Error, actuator and static resources
+                // Health check & error pages
                 .requestMatchers("/error").permitAll()
                 .requestMatchers("/actuator/health").permitAll()
 
@@ -120,10 +100,9 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
 
-            // 5. Position custom JWT filter BEFORE the standard authentication filter
+            // Add our custom JWT filter before the standard Spring Security filter
             .addFilterBefore(authTokenFilter, UsernamePasswordAuthenticationFilter.class);
 
-        // Set the authentication provider
         http.authenticationProvider(authenticationProvider());
 
         return http.build();

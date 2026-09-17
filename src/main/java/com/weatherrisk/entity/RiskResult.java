@@ -8,11 +8,8 @@ import lombok.*;
 import java.time.LocalDateTime;
 
 /**
- * RiskResult entity representing the evaluated flight risks for a specific
- * combination of WeatherReading and AircraftProfile.
- *
- * Phase 6 Enhancement: Includes full aeronautical physics metrics
- * (Pressure Altitude, Density Altitude, ISA deviation, Crab Angle, etc.)
+ * Stores the result of evaluating flight risk for a given weather observation and aircraft.
+ * Includes crosswind analysis, runway sufficiency, and aeronautical physics metrics.
  */
 @Entity
 @Table(name = "risk_results")
@@ -27,105 +24,65 @@ public class RiskResult {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * The weather observation that was evaluated.
-     * OWNING SIDE of the WeatherReading <-> RiskResult relationship.
-     */
+    // The weather reading that was evaluated
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "weather_reading_id", nullable = false)
     private WeatherReading weatherReading;
 
-    /**
-     * The aircraft profile used for this evaluation.
-     * OWNING SIDE of the AircraftProfile <-> RiskResult relationship.
-     */
+    // The aircraft profile used for the evaluation
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "aircraft_profile_id", nullable = false)
     private AircraftProfile aircraftProfile;
 
-    /**
-     * Computed steady crosswind component in knots.
-     */
+    // Computed crosswind component in knots
     @Column(name = "crosswind_kt")
     private Double crosswindKt;
 
-    /**
-     * Evaluated crosswind risk level: SAFE, CAUTION, DANGEROUS, or UNCERTAIN (for VRB wind).
-     * Stored as VARCHAR via EnumType.STRING.
-     */
+    // SAFE, CAUTION, DANGEROUS, or UNCERTAIN
     @Enumerated(EnumType.STRING)
     @Column(name = "crosswind_status", length = 20)
     private CrosswindRiskStatus crosswindStatus;
 
-    /**
-     * Evaluated runway length sufficiency: SUFFICIENT, INSUFFICIENT, or NOT_EVALUATED.
-     * Stored as VARCHAR via EnumType.STRING.
-     */
+    // SUFFICIENT, INSUFFICIENT, or NOT_EVALUATED
     @Enumerated(EnumType.STRING)
     @Column(name = "runway_sufficiency_status", length = 20)
     private RunwaySufficiencyStatus runwaySufficiencyStatus;
 
-    /**
-     * Plain-language explanation of both evaluations (crosswind and runway).
-     * Sized up to 2000 characters to store detailed reasons.
-     */
+    // Human-readable summary of the evaluation
     @Column(name = "reasons", length = 2000)
     private String reasons;
 
-    /**
-     * Timestamp when this risk assessment was calculated.
-     */
     @Column(name = "evaluated_at", nullable = false)
     @Builder.Default
     private LocalDateTime evaluatedAt = LocalDateTime.now();
 
-    // =========================================================================
-    // PHASE 6: Aeronautical Physics Metrics
-    // =========================================================================
+    // --- Physics Metrics ---
 
-    /**
-     * Pressure Altitude in feet (calculated from airport elevation + altimeter setting).
-     */
+    // Pressure altitude: airport elevation corrected for non-standard pressure
     @Column(name = "pressure_altitude_ft")
     private Integer pressureAltitudeFt;
 
-    /**
-     * Density Altitude in feet (Pressure Altitude corrected for non-standard temperature).
-     * Critical for performance calculations — high DA = reduced engine/prop/wing performance.
-     */
+    // Density altitude: pressure altitude corrected for temperature
     @Column(name = "density_altitude_ft")
     private Integer densityAltitudeFt;
 
-    /**
-     * ISA Temperature Deviation in °C (OAT - ISA standard temperature at elevation).
-     * Positive = hotter than standard (worse performance), Negative = colder (better performance).
-     */
+    // Temperature difference from standard atmosphere in °C
     @Column(name = "isa_deviation_c")
     private Double isaDeviationC;
 
-    /**
-     * Adjusted required runway length after density altitude and wind corrections (feet).
-     */
+    // Required runway length after density altitude and wind adjustments
     @Column(name = "adjusted_runway_required_ft")
     private Double adjustedRunwayRequiredFt;
 
-    /**
-     * Headwind component in knots (positive = headwind, negative = tailwind).
-     * Used for takeoff roll adjustment.
-     */
+    // Headwind (+) or tailwind (-) component in knots
     @Column(name = "headwind_kt")
     private Double headwindKt;
 
-    /**
-     * Approach crab/drift angle in degrees (arcsin(crosswind / Vref)).
-     * Indicates required nose-left/nose-right correction for crosswind landing.
-     */
+    // Drift / crab angle needed for crosswind landing (degrees)
     @Column(name = "crab_angle_deg")
     private Double crabAngleDeg;
 
-    /**
-     * Whether live NOAA data was used (true) or historical database fallback (false).
-     */
+    // True if fetched live from NOAA, false if using database fallback
     @Column(name = "live_data_used")
     private Boolean liveDataUsed;
 }

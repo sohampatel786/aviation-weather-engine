@@ -1,18 +1,12 @@
 package com.weatherrisk.entity.enums;
 
 /**
- * User role enumeration for role-based access control (RBAC).
- * Stored as VARCHAR in database via @Enumerated(EnumType.STRING).
+ * System roles for role-based access control.
+ *
+ * - USER: Can view airports, aircraft, weather, and run risk evaluations
+ * - ADMIN: Full access including managing airports and aircraft profiles
  */
 public enum Role {
-    /**
-     * Standard user with read access to weather data and risk evaluations.
-     */
     USER,
-
-    /**
-     * Administrative user with full access including user management, airport administration,
-     * and aircraft profile configuration.
-     */
     ADMIN
 }
