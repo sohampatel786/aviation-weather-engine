@@ -86,11 +86,12 @@ public class SecurityConfig {
                 .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
                 .requestMatchers("/api/auth/me").authenticated()
 
-                // Public weather & risk calculation endpoints
+                // Public weather, risk calculation & emergency diversion endpoints
                 .requestMatchers(HttpMethod.GET, "/api/airports/**").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/aircraft/**").permitAll()
                 .requestMatchers("/api/risk/**").permitAll()
                 .requestMatchers("/api/route/**").permitAll()
+                .requestMatchers("/api/diversion/**").permitAll()
 
                 // Health check & error pages
                 .requestMatchers("/error").permitAll()

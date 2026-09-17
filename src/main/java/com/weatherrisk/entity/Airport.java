@@ -7,8 +7,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Represents an airport with its runway geometry and elevation.
- * Used to calculate crosswinds and check if runways are long enough for a given aircraft.
+ * Represents an airport with runway geometry, elevation, and geographical coordinates.
+ * Used for crosswind calculations, runway sufficiency checks, and geospatial mapping.
  */
 @Entity
 @Table(name = "airports")
@@ -41,6 +41,14 @@ public class Airport {
     // Available runway length in feet
     @Column(name = "runway_length_ft")
     private Double runwayLengthFt;
+
+    // Geographic latitude in decimal degrees (e.g. 28.5562 for Delhi VIDP)
+    @Column(name = "latitude")
+    private Double latitude;
+
+    // Geographic longitude in decimal degrees (e.g. 77.1000 for Delhi VIDP)
+    @Column(name = "longitude")
+    private Double longitude;
 
     // All weather readings recorded for this airport
     @OneToMany(mappedBy = "airport", cascade = CascadeType.ALL, orphanRemoval = true)

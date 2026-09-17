@@ -14,7 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Populates initial test data on startup (airports, aircraft profiles, and default accounts).
+ * Populates initial test data on startup (airports with coordinates, aircraft profiles, and default accounts).
  */
 @Component
 @RequiredArgsConstructor
@@ -37,63 +37,101 @@ public class DataInitializer implements CommandLineRunner {
         // Major US Hubs
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("KATL").name("Hartsfield-Jackson Atlanta International")
-                .elevationFt(1026.0).runwayHeading(90).runwayLengthFt(12390.0).build());
+                .elevationFt(1026.0).runwayHeading(90).runwayLengthFt(12390.0)
+                .latitude(33.6407).longitude(-84.4277).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("KJFK").name("John F. Kennedy International Airport")
-                .elevationFt(13.0).runwayHeading(225).runwayLengthFt(14511.0).build());
+                .elevationFt(13.0).runwayHeading(225).runwayLengthFt(14511.0)
+                .latitude(40.6413).longitude(-73.7781).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("KORD").name("Chicago O'Hare International Airport")
-                .elevationFt(672.0).runwayHeading(100).runwayLengthFt(10005.0).build());
+                .elevationFt(672.0).runwayHeading(100).runwayLengthFt(10005.0)
+                .latitude(41.9742).longitude(-87.9073).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("KDEN").name("Denver International Airport")
-                .elevationFt(5434.0).runwayHeading(170).runwayLengthFt(16000.0).build());
+                .elevationFt(5434.0).runwayHeading(170).runwayLengthFt(16000.0)
+                .latitude(39.8561).longitude(-104.6737).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("KSFO").name("San Francisco International Airport")
-                .elevationFt(13.0).runwayHeading(280).runwayLengthFt(11870.0).build());
+                .elevationFt(13.0).runwayHeading(280).runwayLengthFt(11870.0)
+                .latitude(37.6213).longitude(-122.3790).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("KLAS").name("Harry Reid Las Vegas International")
-                .elevationFt(2181.0).runwayHeading(80).runwayLengthFt(10265.0).build());
+                .elevationFt(2181.0).runwayHeading(80).runwayLengthFt(10265.0)
+                .latitude(36.0840).longitude(-115.1537).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("KSEA").name("Seattle-Tacoma International Airport")
-                .elevationFt(433.0).runwayHeading(160).runwayLengthFt(9426.0).build());
+                .elevationFt(433.0).runwayHeading(160).runwayLengthFt(9426.0)
+                .latitude(47.4502).longitude(-122.3088).build());
 
         // Major Indian Airports
         saveAirportIfNotExists(Airport.builder()
-                .icaoCode("VOBL").name("Kempegowda International Airport, Bengaluru")
-                .elevationFt(3017.0).runwayHeading(90).runwayLengthFt(13123.0).build());
-
-        saveAirportIfNotExists(Airport.builder()
                 .icaoCode("VIDP").name("Indira Gandhi International Airport, Delhi")
-                .elevationFt(777.0).runwayHeading(110).runwayLengthFt(14852.0).build());
+                .elevationFt(777.0).runwayHeading(110).runwayLengthFt(14852.0)
+                .latitude(28.5562).longitude(77.1000).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("VABB").name("Chhatrapati Shivaji Maharaj International Airport, Mumbai")
-                .elevationFt(39.0).runwayHeading(90).runwayLengthFt(11483.0).build());
+                .elevationFt(39.0).runwayHeading(90).runwayLengthFt(11483.0)
+                .latitude(19.0896).longitude(72.8656).build());
 
         saveAirportIfNotExists(Airport.builder()
-                .icaoCode("VOCC").name("Cochin International Airport")
-                .elevationFt(30.0).runwayHeading(90).runwayLengthFt(11286.0).build());
+                .icaoCode("VOBL").name("Kempegowda International Airport, Bengaluru")
+                .elevationFt(3017.0).runwayHeading(90).runwayLengthFt(13123.0)
+                .latitude(13.1986).longitude(77.7066).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("VOHS").name("Rajiv Gandhi International Airport, Hyderabad")
-                .elevationFt(2024.0).runwayHeading(90).runwayLengthFt(13123.0).build());
+                .elevationFt(2024.0).runwayHeading(90).runwayLengthFt(13123.0)
+                .latitude(17.2403).longitude(78.4294).build());
 
         saveAirportIfNotExists(Airport.builder()
                 .icaoCode("VOCH").name("Chennai International Airport")
-                .elevationFt(52.0).runwayHeading(70).runwayLengthFt(13350.0).build());
+                .elevationFt(52.0).runwayHeading(70).runwayLengthFt(13350.0)
+                .latitude(12.9941).longitude(80.1709).build());
+
+        saveAirportIfNotExists(Airport.builder()
+                .icaoCode("VOCC").name("Cochin International Airport")
+                .elevationFt(30.0).runwayHeading(90).runwayLengthFt(11286.0)
+                .latitude(10.1556).longitude(76.3917).build());
+
+        saveAirportIfNotExists(Airport.builder()
+                .icaoCode("VECC").name("Netaji Subhash Chandra Bose Airport, Kolkata")
+                .elevationFt(16.0).runwayHeading(10).runwayLengthFt(11900.0)
+                .latitude(22.6547).longitude(88.4467).build());
+
+        saveAirportIfNotExists(Airport.builder()
+                .icaoCode("VIJP").name("Jaipur International Airport")
+                .elevationFt(1263.0).runwayHeading(270).runwayLengthFt(11500.0)
+                .latitude(26.8242).longitude(75.8122).build());
+
+        saveAirportIfNotExists(Airport.builder()
+                .icaoCode("VAAH").name("Sardar Vallabhbhai Patel Airport, Ahmedabad")
+                .elevationFt(189.0).runwayHeading(230).runwayLengthFt(11499.0)
+                .latitude(23.0772).longitude(72.6347).build());
     }
 
     private void saveAirportIfNotExists(Airport airport) {
-        if (!airportRepository.existsByIcaoCode(airport.getIcaoCode())) {
-            airportRepository.save(airport);
-            log.info("Seeded airport: {}", airport.getIcaoCode());
-        }
+        airportRepository.findByIcaoCode(airport.getIcaoCode()).ifPresentOrElse(
+                existing -> {
+                    // Update coordinates if missing
+                    if (existing.getLatitude() == null) {
+                        existing.setLatitude(airport.getLatitude());
+                        existing.setLongitude(airport.getLongitude());
+                        airportRepository.save(existing);
+                    }
+                },
+                () -> {
+                    airportRepository.save(airport);
+                    log.info("Seeded airport: {}", airport.getIcaoCode());
+                }
+        );
     }
 
     private void seedAircraftProfiles() {
@@ -122,26 +160,32 @@ public class DataInitializer implements CommandLineRunner {
                 .requiredRunwayLengthFt(5000.0)
                 .build());
 
-        log.info("Seeded 3 aircraft profiles (Cessna 172, Piper Archer, Boeing 737-800)");
+        // Widebody Jet
+        aircraftProfileRepository.save(AircraftProfile.builder()
+                .name("Airbus A350-900")
+                .maxCrosswindKt(38)
+                .minVisibilitySm(0.3)
+                .requiredRunwayLengthFt(7200.0)
+                .build());
+
+        log.info("Seeded benchmark aircraft profiles");
     }
 
     private void seedUsers() {
         if (userRepository.count() > 0) return;
 
-        // Default Admin: admin / admin123
         userRepository.save(User.builder()
                 .username("admin")
                 .passwordHash(passwordEncoder.encode("admin123"))
                 .role(Role.ADMIN)
                 .build());
 
-        // Default User: user / password123
         userRepository.save(User.builder()
                 .username("user")
                 .passwordHash(passwordEncoder.encode("password123"))
                 .role(Role.USER)
                 .build());
 
-        log.info("Seeded default users: admin/admin123 and user/password123");
+        log.info("Seeded default user accounts");
     }
 }

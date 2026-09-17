@@ -10,11 +10,13 @@ import {
   Shield,
   History,
   Activity,
+  MapPin,
 } from 'lucide-react';
 import { cockpitAudio } from '../utils/cockpitAudio';
 
 const NAV_ITEMS = [
   { id: 'single', label: 'Weather HUD & Wind Vector', icon: Compass },
+  { id: 'map', label: 'Tactical Corridor Map', icon: MapPin },
   { id: 'route', label: 'Route Risk Engine', icon: Route },
   { id: 'history', label: 'Flight Logs', icon: History },
   { id: 'airports', label: 'Airports (120+)', icon: Building2 },
@@ -45,7 +47,7 @@ export const Navbar = ({ activeTab, onSelectTab, onOpenAuthModal }) => {
   return (
     <header className="sticky top-0 z-40 bg-[#080d19]/90 backdrop-blur-xl border-b border-slate-800/80 px-4 lg:px-8 py-3 shadow-2xl">
       <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-        {/* Brand with HorizonX / bklit aesthetic */}
+        {/* Brand */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="relative p-2 bg-gradient-to-br from-cyan-400 via-cyan-500 to-blue-600 rounded-xl shadow-lg shadow-cyan-500/20 flex items-center justify-center">
@@ -73,7 +75,7 @@ export const Navbar = ({ activeTab, onSelectTab, onOpenAuthModal }) => {
           </div>
         </div>
 
-        {/* Navigation Tabs with subtle hover states */}
+        {/* Navigation Tabs */}
         <nav className="flex items-center gap-1.5 overflow-x-auto py-1 scrollbar-none">
           {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
             const active = activeTab === id;

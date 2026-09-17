@@ -6,7 +6,7 @@ import jakarta.validation.constraints.Size;
 import lombok.*;
 
 /**
- * Data transfer object for Airport CRUD operations.
+ * Data transfer object for Airport CRUD operations and mapping.
  */
 @Getter
 @Setter
@@ -32,4 +32,7 @@ public class AirportDTO {
 
     @NotNull(message = "Runway length is required")
     private Double runwayLengthFt;
+
+    private Double latitude;
+    private Double longitude;
 }

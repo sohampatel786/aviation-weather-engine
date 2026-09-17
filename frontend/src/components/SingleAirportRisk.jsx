@@ -6,10 +6,27 @@ import { TacticalWindVectorRadar } from './TacticalWindVectorRadar';
 import { RunwaySufficiencyBar } from './RunwaySufficiencyBar';
 import { MetarDecoderCard } from './MetarDecoderCard';
 import { LiveWeatherAtmosphere } from './LiveWeatherAtmosphere';
+import { EmergencyDiversionFinder } from './EmergencyDiversionFinder';
+import { WeightBalanceCalculator } from './WeightBalanceCalculator';
 import { FlightDispatchBriefing } from './FlightDispatchBriefing';
+import { generateFlightReleasePdf } from '../utils/pdfGenerator';
 import { useToast } from './Toast';
 import { cockpitAudio } from '../utils/cockpitAudio';
-import { Plane, Search, RefreshCw, AlertTriangle, ShieldCheck, ShieldAlert, Navigation, FileText, Wind, Layers } from 'lucide-react';
+import {
+  Plane,
+  Search,
+  RefreshCw,
+  AlertTriangle,
+  ShieldCheck,
+  ShieldAlert,
+  Navigation,
+  FileText,
+  Download,
+  Weight,
+  Radio,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
 
 const QUICK_AIRPORTS = [
   { icao: 'VIDP', name: 'Delhi', flag: '🇮🇳' },
@@ -24,25 +41,32 @@ const QUICK_AIRPORTS = [
 
 /**
  * Main Cockpit Weather HUD & Aerodynamic Risk Dashboard
- *
- * Integrates:
- * 1. Live Atmospheric Sky & Wind Stream Engine with real-time particle vectors
- * 2. Tactical Wind Vector Radar with 360° Compass and 3D Final Approach HUD
- * 3. Runway length & Density Altitude performance sufficiency gauge
- * 4. Decoded METAR parameters & official Flight Dispatch Briefing generator
  */
-export const SingleAirportRisk = () => {
+export const SingleAirportRisk = ({ initialIcao = 'VIDP' }) => {
   const { showToast } = useToast();
   const [airports, setAirports] = useState([]);
   const [aircraftList, setAircraftList] = useState([]);
-  const [selectedIcao, setSelectedIcao] = useState('VIDP');
+  const [selectedIcao, setSelectedIcao] = useState(initialIcao || 'VIDP');
   const [customIcao, setCustomIcao] = useState('');
   const [selectedAircraftId, setSelectedAircraftId] = useState('');
   const [evaluationResult, setEvaluationResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [isBriefingOpen, setIsBriefingOpen] = useState(false);
+  const [showWeightBalance, setShowWeightBalance] = useState(false);
+  const [showDiversions, setShowDiversions] = useState(false);
 
-  // Load airports and aircraft profiles on mount, then auto-evaluate VIDP
+  // Sync when initialIcao changes from outside (e.g. Map click)
+  useEffect(() => {
+    if (initialIcao && initialIcao !== selectedIcao) {
+      setSelectedIcao(initialIcao);
+      setCustomIcao('');
+      if (selectedAircraftId) {
+        handleEvaluate(initialIcao, selectedAircraftId);
+      }
+    }
+  }, [initialIcao]);
+
+  // Load initial airports & aircraft
   useEffect(() => {
     Promise.all([airportApi.getAll(), aircraftApi.getAll()])
       .then(([airportsData, aircraftData]) => {
@@ -52,7 +76,7 @@ export const SingleAirportRisk = () => {
         if (aircraftData.length > 0) {
           const defaultAircraftId = aircraftData[0].id;
           setSelectedAircraftId(defaultAircraftId);
-          handleEvaluate('VIDP', defaultAircraftId);
+          handleEvaluate(initialIcao || 'VIDP', defaultAircraftId);
         }
       })
       .catch(() => showToast('Failed to load airport database', 'error'));
@@ -71,6 +95,16 @@ export const SingleAirportRisk = () => {
       const result = await riskApi.evaluatePost(icao, Number(aircraftId));
       setEvaluationResult(result);
       cockpitAudio.playSuccessChime();
+
+      // Auto-open Diversion tab if weather is Caution or Dangerous
+      const isRisky =
+        result.crosswindStatus === 'DANGEROUS' ||
+        result.crosswindStatus === 'CAUTION' ||
+        result.runwaySufficiencyStatus === 'INSUFFICIENT';
+      if (isRisky) {
+        setShowDiversions(true);
+      }
+
       showToast(`Evaluated ${icao} (${result.liveDataUsed ? 'Live NOAA Feed' : 'Database Cache'})`, 'success');
     } catch (err) {
       const msg = err.response?.data?.message || err.message || 'Failed to evaluate risk';
@@ -83,7 +117,7 @@ export const SingleAirportRisk = () => {
   const currentAircraft = aircraftList.find((a) => a.id === Number(selectedAircraftId)) || aircraftList[0];
   const currentAirport = airports.find((a) => a.icaoCode === (customIcao.trim() || selectedIcao).toUpperCase());
 
-  // Determine overall status banner style and message
+  // Determine overall status
   const getOverallStatus = () => {
     if (!evaluationResult) return null;
     const { crosswindStatus: cw, runwaySufficiencyStatus: rwy } = evaluationResult;
@@ -121,7 +155,7 @@ export const SingleAirportRisk = () => {
 
   return (
     <div className="space-y-6">
-      {/* 1. Atmospheric Sky & Dynamic Wind Particle Canvas Engine */}
+      {/* 1. Atmospheric Sky & Wind Stream Canvas */}
       <LiveWeatherAtmosphere
         weather={evaluationResult?.weather}
         liveDataUsed={evaluationResult?.liveDataUsed}
@@ -129,7 +163,7 @@ export const SingleAirportRisk = () => {
         icaoCode={evaluationResult?.icaoCode || selectedIcao}
       />
 
-      {/* 2. Cockpit Command & Airport Selector Card */}
+      {/* 2. Cockpit Command Card */}
       <div className="bg-[#0e1627] border border-slate-800 rounded-2xl p-5 shadow-2xl relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-800">
           <div>
@@ -144,15 +178,28 @@ export const SingleAirportRisk = () => {
 
           <div className="flex flex-wrap items-center gap-2">
             {evaluationResult && (
-              <button
-                onClick={() => {
-                  cockpitAudio.playBeep(800, 0.05);
-                  setIsBriefingOpen(true);
-                }}
-                className="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md hover:border-cyan-400 transition-all cursor-pointer"
-              >
-                <FileText className="w-4 h-4 text-cyan-400" /> Dispatch Briefing
-              </button>
+              <>
+                <button
+                  onClick={() => {
+                    cockpitAudio.playSuccessChime();
+                    generateFlightReleasePdf(evaluationResult);
+                  }}
+                  className="px-3.5 py-2 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md cursor-pointer transition-all active:scale-98"
+                  title="Download ICAO standard PDF flight release document"
+                >
+                  <Download className="w-4 h-4" /> Export PDF
+                </button>
+
+                <button
+                  onClick={() => {
+                    cockpitAudio.playBeep(800, 0.05);
+                    setIsBriefingOpen(true);
+                  }}
+                  className="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/40 text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-md cursor-pointer transition-all"
+                >
+                  <FileText className="w-4 h-4 text-cyan-400" /> Dispatch Briefing
+                </button>
+              </>
             )}
 
             <button
@@ -161,7 +208,7 @@ export const SingleAirportRisk = () => {
               className="px-5 py-2.5 bg-gradient-to-r from-cyan-500 via-cyan-400 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-sm rounded-xl shadow-lg shadow-cyan-500/20 flex items-center gap-2 disabled:opacity-50 cursor-pointer transition-all active:scale-98"
             >
               <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-              {loading ? 'Calculating Telemetry...' : 'Evaluate Live Risk'}
+              {loading ? 'Evaluating...' : 'Evaluate Live Risk'}
             </button>
           </div>
         </div>
@@ -169,8 +216,8 @@ export const SingleAirportRisk = () => {
         {/* Airport & Aircraft Selector Grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-4 pt-4">
           <div className="md:col-span-6 space-y-2">
-            <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <span>Quick Select Airport</span>
+            <label className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+              Quick Select Airport
             </label>
             <div className="flex flex-wrap gap-1.5">
               {QUICK_AIRPORTS.map((item) => (
@@ -211,7 +258,7 @@ export const SingleAirportRisk = () => {
 
           <div className="md:col-span-6 space-y-2">
             <label className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-1.5">
-              <Plane className="w-3.5 h-3.5 text-cyan-400" /> Aircraft Profile & Operating Limits
+              <Plane className="w-3.5 h-3.5 text-cyan-400" /> Aircraft Profile & Limits
             </label>
             <select
               value={selectedAircraftId}
@@ -243,7 +290,7 @@ export const SingleAirportRisk = () => {
       </div>
 
       {/* 3. Evaluation Results Suite */}
-      {evaluationResult ? (
+      {evaluationResult && (
         <div className="space-y-6">
           {/* Overall Status Banner */}
           {overall && (
@@ -272,7 +319,6 @@ export const SingleAirportRisk = () => {
                 </div>
               </div>
 
-              {/* Quick Telemetry Callouts */}
               <div className="flex flex-col gap-1.5 font-mono text-xs text-right bg-black/40 p-3.5 rounded-xl border border-white/10 shrink-0 shadow-inner">
                 <div>Density Altitude: <strong className="text-cyan-300">{evaluationResult.densityAltitudeFt != null ? `${evaluationResult.densityAltitudeFt} FT` : '—'}</strong></div>
                 <div>ISA Temp Dev: <strong className="text-slate-200">{evaluationResult.isaDeviationC != null ? `${evaluationResult.isaDeviationC > 0 ? '+' : ''}${evaluationResult.isaDeviationC.toFixed(1)}°C` : '—'}</strong></div>
@@ -281,7 +327,7 @@ export const SingleAirportRisk = () => {
             </div>
           )}
 
-          {/* 4. Tactical Radar & Runway Vector (Radar / 3D Approach View / Wind Lab) */}
+          {/* 4. Tactical Radar & 3D Final Approach HUD */}
           <TacticalWindVectorRadar
             runwayHeading={currentAirport?.runwayHeading || 90}
             runwayLengthFt={currentAirport?.runwayLengthFt || 10000}
@@ -309,20 +355,76 @@ export const SingleAirportRisk = () => {
             headwindKt={evaluationResult.headwindKt}
           />
 
-          {/* 6. Decoded METAR Card */}
+          {/* 6. Advanced Avionics Tool Panels (Accordion Toggles) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <button
+              onClick={() => {
+                cockpitAudio.playBeep(750, 0.04);
+                setShowWeightBalance(!showWeightBalance);
+              }}
+              className="p-4 bg-[#0e1627] hover:bg-[#111a2e] border border-slate-800 rounded-2xl flex items-center justify-between transition-all cursor-pointer shadow-lg"
+            >
+              <div className="flex items-center gap-3 text-left">
+                <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
+                  <Weight className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-100">Weight & Balance / Payload Calculator</div>
+                  <div className="text-xs text-slate-400">Simulate passenger, baggage & fuel weight on runway roll</div>
+                </div>
+              </div>
+              {showWeightBalance ? <ChevronUp className="w-5 h-5 text-cyan-400" /> : <ChevronDown className="w-5 h-5 text-slate-500" />}
+            </button>
+
+            <button
+              onClick={() => {
+                cockpitAudio.playBeep(750, 0.04);
+                setShowDiversions(!showDiversions);
+              }}
+              className="p-4 bg-[#0e1627] hover:bg-[#111a2e] border border-slate-800 rounded-2xl flex items-center justify-between transition-all cursor-pointer shadow-lg"
+            >
+              <div className="flex items-center gap-3 text-left">
+                <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
+                  <Radio className="w-5 h-5 animate-pulse" />
+                </div>
+                <div>
+                  <div className="text-sm font-bold text-slate-100">Emergency Diversion Alternate Finder</div>
+                  <div className="text-xs text-slate-400">Find & rank safe alternate runways using Haversine distance</div>
+                </div>
+              </div>
+              {showDiversions ? <ChevronUp className="w-5 h-5 text-amber-400" /> : <ChevronDown className="w-5 h-5 text-slate-500" />}
+            </button>
+          </div>
+
+          {/* Expandable Weight & Balance Panel */}
+          {showWeightBalance && (
+            <WeightBalanceCalculator
+              aircraft={currentAircraft}
+              availableRunwayFt={currentAirport?.runwayLengthFt || 10000}
+              densityAltitudeFt={evaluationResult.densityAltitudeFt}
+              headwindKt={evaluationResult.headwindKt}
+            />
+          )}
+
+          {/* Expandable Emergency Diversion Panel */}
+          {showDiversions && (
+            <EmergencyDiversionFinder
+              originIcao={evaluationResult.icaoCode}
+              aircraftProfileId={currentAircraft?.id || 1}
+              onSelectAlternate={(newIcao) => {
+                setSelectedIcao(newIcao);
+                setCustomIcao('');
+                handleEvaluate(newIcao);
+              }}
+            />
+          )}
+
+          {/* 7. Decoded METAR Card */}
           <MetarDecoderCard
             weather={evaluationResult.weather}
             liveDataUsed={evaluationResult.liveDataUsed}
             rawMetar={evaluationResult.weather?.rawMetar}
           />
-        </div>
-      ) : (
-        <div className="bg-[#0e1627] border border-slate-800 rounded-2xl p-12 text-center text-slate-400 shadow-xl">
-          <Plane className="w-12 h-12 text-slate-600 mx-auto mb-3 animate-pulse" />
-          <h3 className="text-base font-semibold text-slate-200">No Assessment Loaded</h3>
-          <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            Click "Evaluate Live Risk" above to parse current NOAA METAR feeds and calculate aeronautical safety metrics.
-          </p>
         </div>
       )}
 

@@ -20,6 +20,8 @@ public class AirportMapper {
                 .elevationFt(entity.getElevationFt())
                 .runwayHeading(entity.getRunwayHeading())
                 .runwayLengthFt(entity.getRunwayLengthFt())
+                .latitude(entity.getLatitude())
+                .longitude(entity.getLongitude())
                 .build();
     }
 
@@ -33,6 +35,8 @@ public class AirportMapper {
                 .elevationFt(dto.getElevationFt())
                 .runwayHeading(dto.getRunwayHeading())
                 .runwayLengthFt(dto.getRunwayLengthFt())
+                .latitude(dto.getLatitude())
+                .longitude(dto.getLongitude())
                 .build();
     }
 }
